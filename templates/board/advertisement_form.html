@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}Создание объявления{% endblock %}
+
+{% block extra_css %}
+{{ form.media }}
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h3 class="mb-0"><i class="bi bi-plus-circle"></i> Создание нового объявления</h3>
+            </div>
+            
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.non_field_errors %}
+                        {{ error }}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <label for="id_title" class="form-label">Заголовок объявления *</label>
+                        <input type="text" name="title" class="form-control" 
+                               id="id_title" required
+                               placeholder="Введите заголовок вашего объявления"
+                               value="{{ form.title.value|default:'' }}">
+                        {% if form.title.errors %}
+                        <div class="text-danger">{{ form.title.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">Краткое и информативное название</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_category" class="form-label">Категория *</label>
+                        <select name="category" class="form-select" id="id_category" required>
+                            <option value="">-- Выберите категорию --</option>
+                            {% for category in categories %}
+                            <option value="{{ category.id }}" 
+                                    {% if form.category.value == category.id %}selected{% endif %}>
+                                {{ category.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        {% if form.category.errors %}
+                        <div class="text-danger">{{ form.category.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_content" class="form-label">Содержание *</label>
+                        <textarea name="content" class="form-control" 
+                                  id="id_content" rows="10" required
+                                  placeholder="Опишите подробно ваше объявление...">{{ form.content.value|default:'' }}</textarea>
+                        {% if form.content.errors %}
+                        <div class="text-danger">{{ form.content.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">
+                            Вы можете использовать форматирование текста. Минимум 50 символов.
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'advertisement_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Отмена
+                        </a>
+                        
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> Опубликовать объявление
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card-footer text-muted">
+                <small>
+                    <i class="bi bi-info-circle"></i> 
+                    После публикации другие пользователи смогут оставлять отклики на ваше объявление.
+                </small>
+            </div>
+        </div>
+        
+        <!-- Подсказка по категориям -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-question-circle"></i> Категории MMORG</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for category in categories %}
+                    <div class="col-md-6 mb-2">
+                        <div class="card bg-light">
+                            <div class="card-body py-2">
+                                <strong>{{ category.name }}</strong>
+                                <p class="mb-0 small text-muted">
+                                    {% if category.name == 'Танки' %}
+                                    Поиск танков для рейдов и PvP
+                                    {% elif category.name == 'Хилы' %}
+                                    Лекари и целители для группы
+                                    {% elif category.name == 'ДД' %}
+                                    Уроноделы различных специализаций
+                                    {% elif category.name == 'Торговцы' %}
+                                    Продажа ресурсов и предметов
+                                    {% elif category.name == 'Гилдмастеры' %}
+                                    Набор в гильдии и поиск статиков
+                                    {% elif category.name == 'Квестгиверы' %}
+                                    Помощь с квестами и заданиями
+                                    {% elif category.name == 'Кузнецы' %}
+                                    Изготовление оружия и брони
+                                    {% elif category.name == 'Кожевники' %}
+                                    Кожаные доспехи и сумки
+                                    {% elif category.name == 'Зельевары' %}
+                                    Зелья, эликсиры, фласки
+                                    {% elif category.name == 'Мастера заклинаний' %}
+                                    Магические предметы и свитки
+                                    {% else %}
+                                    Объявления по данной специализации
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

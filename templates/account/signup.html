@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block head_title %}{% trans "Signup" %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow">
+            <div class="card-body p-5">
+                <h2 class="text-center mb-4">{% trans "Sign Up" %}</h2>
+                
+                <p class="text-center">
+                    {% blocktrans %}У вас уже есть аккаунт? Тогда <a href="{{ login_url }}">войдите в систему</a>.{% endblocktrans %}
+                </p>
+                
+                <form class="signup" id="signup_form" method="post" action="{% url 'account_signup' %}">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="id_email" class="form-label">{% trans "E-mail" %}</label>
+                        <input type="email" name="email" placeholder="{% trans 'E-mail address' %}" 
+                               class="form-control" required id="id_email">
+                        {% if form.email.errors %}
+                        <div class="text-danger">{{ form.email.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_password1" class="form-label">{% trans "Password" %}</label>
+                        <input type="password" name="password1" placeholder="{% trans 'Password' %}" 
+                               class="form-control" required id="id_password1">
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="id_password2" class="form-label">{% trans "Password (again)" %}</label>
+                        <input type="password" name="password2" placeholder="{% trans 'Password (again)' %}" 
+                               class="form-control" required id="id_password2">
+                        {% if form.password2.errors %}
+                        <div class="text-danger">{{ form.password2.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    {% if redirect_field_value %}
+                    <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
+                    {% endif %}
+                    
+                    <div class="d-grid">
+                        <button class="btn btn-primary" type="submit">{% trans "Sign Up" %}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

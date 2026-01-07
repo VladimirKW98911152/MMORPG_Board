@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #4a6fa5 0%, #3a5a85 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+        .content { padding: 30px; background: #f9f9f9; border: 1px solid #ddd; }
+        .button { display: inline-block; padding: 12px 30px; background: #4a6fa5; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+        .reply-box { background: white; padding: 20px; margin: 20px 0; border-left: 4px solid #4a6fa5; border-radius: 5px; }
+        .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd; font-size: 12px; color: #666; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>MMORPG Board</h1>
+            <h2>Новый отклик на ваше объявление!</h2>
+        </div>
+        
+        <div class="content">
+            <p>Здравствуйте, {{ reply.advertisement.author.email }}!</p>
+            
+            <p>Пользователь <strong>{{ reply.author.email }}</strong> оставил отклик на ваше объявление:</p>
+            
+            <div class="reply-box">
+                <h3 style="margin-top: 0;">{{ reply.advertisement.title }}</h3>
+                <p><strong>Категория:</strong> {{ reply.advertisement.category.name }}</p>
+                <p><strong>Текст отклика:</strong></p>
+                <p style="background: #f8f9fa; padding: 15px; border-radius: 5px;">{{ reply.content }}</p>
+                <p><em>Дата отправки: {{ reply.created_at|date:"d.m.Y H:i" }}</em></p>
+            </div>
+            
+            <p>Чтобы просмотреть все отклики и управлять ими, перейдите в личный кабинет:</p>
+            
+            <p style="text-align: center;">
+                <a href="{{ site_url }}{% url 'my_replies' %}" class="button">Перейти к откликам</a>
+            </p>
+            
+            <p>Вы можете:</p>
+            <ul>
+                <li><strong>Принять отклик</strong> - отправить пользователю уведомление о принятии</li>
+                <li><strong>Отклонить отклик</strong> - отказать пользователю</li>
+                <li><strong>Удалить отклик</strong> - если он не соответствует правилам</li>
+            </ul>
+            
+            <p>С уважением,<br>
+            Команда MMORPG Board</p>
+        </div>
+        
+        <div class="footer">
+            <p>Это письмо отправлено автоматически. Пожалуйста, не отвечайте на него.</p>
+            <p>Вы получили это письмо, потому что являетесь автором объявления на сайте {{ site_url }}</p>
+            <p>Если вы не хотите получать уведомления об откликах, измените настройки в личном кабинете.</p>
+        </div>
+    </div>
+</body>
+</html>

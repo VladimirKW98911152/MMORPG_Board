@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+
+{% block title %}Мои отклики - MMORPG Board{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-3 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Фильтры</h5>
+            </div>
+            <div class="card-body">
+                <form method="get" class="filter-form">
+                    <div class="mb-3">
+                        <label for="id_advertisement" class="form-label">Объявление</label>
+                        {{ filter_form.advertisement }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_status" class="form-label">Статус</label>
+                        {{ filter_form.status }}
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-filter"></i> Применить
+                        </button>
+                        <a href="{% url 'my_replies' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Сбросить
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">Статистика</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Всего откликов
+                        <span class="badge bg-primary rounded-pill">{{ total_replies }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Ожидают ответа
+                        <span class="badge bg-warning rounded-pill">{{ pending_replies }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+			    Принятые
+			    <span class="badge bg-success rounded-pill">{{ accepted_replies }}</span>
+			</li>
+			<li class="list-group-item d-flex justify-content-between align-items-center">
+			    Отклоненные
+			    <span class="badge bg-danger rounded-pill">{{ rejected_replies }}</span>
+			</li>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-envelope"></i> Мои отклики</h1>
+            <a href="{% url 'advertisement_list' %}" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left"></i> К объявлениям
+            </a>
+        </div>
+        
+        {% if page_obj.object_list %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Объявление</th>
+                        <th>Отклик от</th>
+                        <th>Дата</th>
+                        <th>Статус</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reply in page_obj %}
+                    <tr class="{% if reply.status == 'accepted' %}table-success{% elif reply.status == 'rejected' %}table-danger{% endif %}">
+                        <td>
+                            <a href="{% url 'advertisement_detail' reply.advertisement.pk %}" 
+                               class="text-decoration-none">
+                                {{ reply.advertisement.title|truncatechars:40 }}
+                            </a>
+                        </td>
+                        <td>
+                            <small>{{ reply.author.email }}</small>
+                        </td>
+                        <td>
+                            <small>{{ reply.created_at|date:"d.m.Y H:i" }}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if reply.status == 'accepted' %}success{% elif reply.status == 'rejected' %}danger{% else %}warning{% endif %}">
+                                {{ reply.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-info" 
+                                        data-bs-toggle="modal" data-bs-target="#replyModal{{ reply.pk }}">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                
+                                {% if reply.status == 'pending' %}
+                                <form method="post" action="{% url 'accept_reply' reply.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-success btn-sm" 
+                                            onclick="return confirm('Принять этот отклик?')">
+                                        <i class="bi bi-check-circle"></i>
+                                    </button>
+                                </form>
+                                <form method="post" action="{% url 'reject_reply' reply.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-danger btn-sm"
+                                            onclick="return confirm('Отклонить этот отклик?')">
+                                        <i class="bi bi-x-circle"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                                
+                                <form method="post" action="{% url 'delete_reply' reply.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm"
+                                            onclick="return confirm('Удалить этот отклик?')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                            
+                            <div class="modal fade" id="replyModal{{ reply.pk }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Отклик от {{ reply.author.email }}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>{{ reply.content }}</p>
+                                            <hr>
+                                            <small class="text-muted">
+                                                Отправлено: {{ reply.created_at|date:"d.m.Y H:i" }}<br>
+                                                Статус: {{ reply.get_status_display }}
+                                            </small>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <a href="{% url 'advertisement_detail' reply.advertisement.pk %}" 
+                                               class="btn btn-primary">
+                                                К объявлению
+                                            </a>
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                                Закрыть
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if page_obj.has_other_pages %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        <i class="bi bi-chevron-double-left"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        <i class="bi bi-chevron-double-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="alert alert-info">
+            <h4 class="alert-heading">Откликов пока нет</h4>
+            <p>На ваши объявления еще никто не откликнулся.</p>
+            <hr>
+            <div class="d-flex gap-2">
+                <a href="{% url 'advertisement_list' %}" class="btn btn-primary">
+                    <i class="bi bi-search"></i> Смотреть объявления
+                </a>
+                <a href="{% url 'advertisement_create' %}" class="btn btn-success">
+                    <i class="bi bi-plus-circle"></i> Создать объявление
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,222 @@
+{% extends 'base.html' %}
+
+{% block title %}Объявления - MMORG Board{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-3 mb-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-tags"></i> Категории</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    <a href="{% url 'advertisement_list' %}" 
+                       class="list-group-item list-group-item-action {% if not request.GET.category %}active{% endif %}">
+                        Все категории
+                        <span class="badge bg-primary float-end">{{ all_count }}</span>
+                    </a>
+                    
+                    {% for category in categories %}
+                    <a href="?category={{ category.id }}" 
+                       class="list-group-item list-group-item-action {% if request.GET.category == category.id|stringformat:'i' %}active{% endif %}">
+                        {{ category.name }}
+                        <span class="badge bg-secondary float-end">{{ category.advertisement_set.count }}</span>
+                    </a>
+                    {% empty %}
+                    <div class="list-group-item text-muted">Категории не найдены</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Статистика</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <i class="bi bi-newspaper text-primary"></i>
+                        Всего объявлений: <strong>{{ all_count }}</strong>
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-chat-text text-success"></i>
+                        Откликов: <strong>{{ reply_count }}</strong>
+                    </li>
+                    {% if user.is_authenticated %}
+                    <li class="mb-2">
+                        <i class="bi bi-person text-info"></i>
+                        Ваши объявления: <strong>{{ user_ad_count }}</strong>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>
+                {% if category_name %}
+                {{ category_name }}
+                {% else %}
+                Все объявления
+                {% endif %}
+            </h1>
+            
+            {% if user.is_authenticated %}
+            <a href="{% url 'advertisement_create' %}" class="btn btn-success">
+                <i class="bi bi-plus-circle"></i> Создать объявление
+            </a>
+            {% endif %}
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-body">
+                <form method="get" class="row g-2">
+                    <div class="col-md-8">
+                        <input type="text" name="search" class="form-control" 
+                               placeholder="Поиск по заголовку..." 
+                               value="{{ request.GET.search }}">
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i> Найти
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        {% if advertisements %}
+        <div class="row">
+            {% for ad in advertisements %}
+            <div class="col-md-6 col-lg-6 mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-info">{{ ad.category.name }}</span>
+                            <small class="text-muted">{{ ad.created_at|date:"d.m.Y H:i" }}</small>
+                        </div>
+                    </div>
+                    
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <a href="{% url 'advertisement_detail' ad.pk %}" class="text-decoration-none text-dark">
+                                {{ ad.title|truncatechars:50 }}
+                            </a>
+                        </h5>
+                        
+                        <div class="card-text mb-3 text-muted">
+                            {{ ad.content|striptags|truncatechars:100 }}
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small>
+                                <i class="bi bi-person"></i> {{ ad.author.email|truncatechars:20 }}
+                            </small>
+                            <span class="badge bg-secondary">
+                                <i class="bi bi-chat-text"></i> {{ ad.replies.count }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="card-footer bg-transparent">
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'advertisement_detail' ad.pk %}" class="btn btn-sm btn-outline-primary">
+                                Подробнее
+                            </a>
+                            
+                            {% if user.is_authenticated and user == ad.author %}
+                            <div class="btn-group" role="group">
+                                <a href="#" class="btn btn-sm btn-outline-warning disabled">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="#" class="btn btn-sm btn-outline-danger disabled">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        {% if is_paginated %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">
+                        <i class="bi bi-chevron-double-left"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">
+                            {{ num }}
+                        </a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">
+                        <i class="bi bi-chevron-double-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-newspaper display-1 text-muted mb-4"></i>
+                <h3 class="mb-3">Объявлений пока нет</h3>
+                <p class="text-muted mb-4">
+                    {% if request.GET.search %}
+                    По вашему запросу "{{ request.GET.search }}" ничего не найдено.
+                    {% elif request.GET.category %}
+                    В этой категории пока нет объявлений.
+                    {% else %}
+                    Будьте первым, кто создаст объявление!
+                    {% endif %}
+                </p>
+                {% if user.is_authenticated %}
+                <a href="{% url 'advertisement_create' %}" class="btn btn-success btn-lg">
+                    <i class="bi bi-plus-circle"></i> Создать первое объявление
+                </a>
+                {% else %}
+                <p>
+                    <a href="{% url 'account_login' %}" class="btn btn-primary">Войдите</a> или 
+                    <a href="{% url 'account_signup' %}" class="btn btn-outline-primary">зарегистрируйтесь</a>, 
+                    чтобы создавать объявления.
+                </p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,344 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ advertisement.title }} - MMORG Board{% endblock %}
+
+{% block extra_css %}
+<style>
+    .advertisement-content img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 8px;
+        margin: 10px 0;
+    }
+    .advertisement-content iframe {
+        max-width: 100%;
+        border-radius: 8px;
+        margin: 10px 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <article class="card mb-4">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge bg-info">{{ advertisement.category.name }}</span>
+                    </div>
+                    <small class="text-muted">
+                        {{ advertisement.created_at|date:"d.m.Y H:i" }}
+                        {% if advertisement.updated_at != advertisement.created_at %}
+                        (обновлено: {{ advertisement.updated_at|date:"d.m.Y H:i" }})
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+            
+            <div class="card-body">
+                <h1 class="card-title mb-4">{{ advertisement.title }}</h1>
+                
+                <div class="advertisement-content mb-4">
+                    {{ advertisement.content|safe }}
+                </div>
+                
+                <div class="author-info border-top pt-3">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <h6 class="mb-0">
+                                <i class="bi bi-person-circle"></i> {{ advertisement.author.email }}
+                            </h6>
+                            <small class="text-muted">Автор объявления</small>
+                        </div>
+                        
+                        {% if user.is_authenticated and user == advertisement.author %}
+                        <div class="btn-group" role="group">
+                            <a href="{% url 'advertisement_edit' advertisement.pk %}" class="btn btn-warning">
+                                <i class="bi bi-pencil"></i> Редактировать
+                            </a>
+                            <a href="{% url 'advertisement_delete' advertisement.pk %}" class="btn btn-danger">
+                                <i class="bi bi-trash"></i> Удалить
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </article>
+        
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-chat-text"></i> Отклики
+                    <span class="badge bg-secondary">{{ advertisement.replies.count }}</span>
+                </h5>
+            </div>
+            
+            <div class="card-body">
+                {% if user.is_authenticated and user != advertisement.author %}
+                    {% if user_replied %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Вы уже оставляли отклик на это объявление.
+                    </div>
+                    {% else %}
+                    <div class="mb-4">
+                        <h6>Оставить отклик</h6>
+                        <form method="post" action="{% url 'create_reply' advertisement.pk %}">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                {{ reply_form.content }}
+                                {% if reply_form.content.errors %}
+                                <div class="text-danger">{{ reply_form.content.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-send"></i> Отправить отклик
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+                {% elif not user.is_authenticated %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i> 
+                    Чтобы оставлять отклики, пожалуйста, 
+                    <a href="{% url 'account_login' %}?next={{ request.path }}">войдите</a> или 
+                    <a href="{% url 'account_signup' %}">зарегистрируйтесь</a>.
+                </div>
+                {% endif %}
+                
+                {% if advertisement.replies.exists %}
+                <div class="replies-list">
+                    <h6 class="mb-3">Отклики пользователей:</h6>
+                    {% for reply in advertisement.replies.all %}
+                    <div class="card mb-3 {% if reply.accepted %}border-success{% endif %}">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <small class="text-muted">
+                                    <i class="bi bi-person"></i> {{ reply.author.email }}
+                                </small>
+                                <small class="text-muted">
+                                    {{ reply.created_at|date:"d.m.Y H:i" }}
+                                </small>
+                            </div>
+                            <p class="card-text">{{ reply.content }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                {% if reply.accepted %}
+                                <span class="badge bg-success">Принят</span>
+                                {% else %}
+                                <span class="badge bg-warning">Ожидает</span>
+                                {% endif %}
+                                
+                                {% if user == advertisement.author and not reply.accepted %}
+                                <form method="post" action="{% url 'accept_reply' reply.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-success btn-sm">
+                                        <i class="bi bi-check-circle"></i> Принять
+                                    </button>
+                                </form>
+                                {% endif %}
+                                
+                                {% if user == advertisement.author %}
+                                <form method="post" action="{% url 'delete_reply' reply.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm" 
+                                            onclick="return confirm('Удалить этот отклик?')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-light">
+                    <i class="bi bi-chat-left"></i> Пока нет откликов. Будьте первым!
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Действия</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'home' %}" class="btn btn-outline-primary">
+                        <i class="bi bi-arrow-left"></i> Назад к списку
+                    </a>
+                    
+                    {% if user.is_authenticated and user != advertisement.author %}
+                    <a href="#reply-form" class="btn btn-primary">
+                        <i class="bi bi-chat-text"></i> Оставить отклик
+                    </a>
+                    {% endif %}
+                    
+                    {% if user == advertisement.author %}
+                    <a href="{% url 'my_replies' %}" class="btn btn-info">
+                        <i class="bi bi-envelope"></i> Мои отклики
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="card-header">
+	    <div class="d-flex justify-content-between align-items-center">
+		<div>
+		    <span class="badge bg-info">{{ advertisement.category.name }}</span>
+		</div>
+		
+		<div class="like-section">
+		    {% if user.is_authenticated %}
+		        <form method="post" action="{% url 'toggle_like' advertisement.pk %}" 
+		              class="like-form d-inline" data-ad-id="{{ advertisement.pk }}">
+		            {% csrf_token %}
+		            <button type="submit" class="btn btn-outline-danger btn-sm like-button {% if user_has_liked %}liked{% endif %}">
+		                <i class="bi bi-heart{% if not user_has_liked %}-fill{% endif %}"></i>
+		                <span class="likes-count">{{ advertisement.likes_count }}</span>
+		            </button>
+		        </form>
+		    {% else %}
+		        <button class="btn btn-outline-secondary btn-sm" disabled title="Войдите, чтобы ставить лайки">
+		            <i class="bi bi-heart"></i>
+		            <span class="likes-count">{{ advertisement.likes_count }}</span>
+		        </button>
+		    {% endif %}
+		</div>
+	    </div>
+	</div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Об авторе</h5>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <i class="bi bi-person-circle" style="font-size: 3rem;"></i>
+                </div>
+                <h6 class="text-center">{{ advertisement.author.email }}</h6>
+                <div class="text-center text-muted mb-3">
+                    <small>Зарегистрирован: {{ advertisement.author.date_joined|date:"d.m.Y" }}</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Похожие объявления</h5>
+            </div>
+            <div class="card-body">
+                {% with similar_ads=advertisement.category.advertisement_set.all %}
+                    {% if similar_ads %}
+                        {% for ad in similar_ads %}
+                            {% if ad.pk != advertisement.pk and forloop.counter <= 3 %}
+                            <a href="{% url 'advertisement_detail' ad.pk %}" 
+                               class="list-group-item list-group-item-action mb-2">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ ad.title|truncatechars:30 }}</h6>
+                                    <small class="text-muted">{{ ad.created_at|date:"d.m" }}</small>
+                                </div>
+                                <small class="text-muted">{{ ad.author.email|truncatechars:20 }}</small>
+                            </a>
+                            {% endif %}
+                        {% endfor %}
+                        {% if similar_ads.count == 1 %}
+                            <p class="text-muted">Нет других объявлений в этой категории</p>
+                        {% endif %}
+                    {% else %}
+                        <p class="text-muted">Нет похожих объявлений</p>
+                    {% endif %}
+                {% endwith %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<a id="reply-form"></a>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const likeForms = document.querySelectorAll('.like-form');
+    
+    likeForms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const button = this.querySelector('.like-button');
+            const heartIcon = button.querySelector('i');
+            const likesCount = button.querySelector('.likes-count');
+            const adId = this.dataset.adId;
+            
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.liked) {
+                    button.classList.add('liked');
+                    button.classList.remove('btn-outline-danger');
+                    button.classList.add('btn-danger');
+                    heartIcon.className = 'bi bi-heart-fill';
+                } else {
+                    button.classList.remove('liked');
+                    button.classList.remove('btn-danger');
+                    button.classList.add('btn-outline-danger');
+                    heartIcon.className = 'bi bi-heart';
+                }
+                
+                likesCount.textContent = data.likes_count;
+
+                showNotification(data.liked ? 'Лайк добавлен!' : 'Лайк удален!', 'success');
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('Произошла ошибка!', 'error');
+            });
+        });
+    });
+    
+    function showNotification(message, type) {
+        const alert = document.createElement('div');
+        alert.className = `alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show`;
+        alert.style.position = 'fixed';
+        alert.style.top = '20px';
+        alert.style.right = '20px';
+        alert.style.zIndex = '9999';
+        alert.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        document.body.appendChild(alert);
+        
+        setTimeout(() => {
+            alert.remove();
+        }, 3000);
+    }
+    
+    function loadLikesCount() {
+        const adId = document.querySelector('.like-form')?.dataset?.adId;
+        if (adId) {
+            fetch(`/advertisement/${adId}/likes-count/`)
+                .then(response => response.json())
+                .then(data => {
+                    document.querySelectorAll('.likes-count').forEach(element => {
+                        element.textContent = data.likes_count;
+                    });
+                });
+        }
+    }
+    
+    loadLikesCount();
+});
+</script>
+{% endblock %}

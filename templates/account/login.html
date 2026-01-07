@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load account %}
+
+{% block head_title %}{% trans "Sign In" %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow">
+            <div class="card-body p-5">
+                <h2 class="text-center mb-4">{% trans "Sign In" %}</h2>
+                
+                {% if form.errors %}
+                <div class="alert alert-danger">
+                    {% trans "Your username and password didn't match. Please try again." %}
+                </div>
+                {% endif %}
+                
+                <form class="login" method="POST" action="{% url 'account_login' %}">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="id_login" class="form-label">{% trans "E-mail" %}</label>
+                        <input type="email" name="login" placeholder="{% trans 'E-mail address' %}" 
+                               class="form-control" required id="id_login">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_password" class="form-label">{% trans "Password" %}</label>
+                        <input type="password" name="password" placeholder="{% trans 'Password' %}" 
+                               class="form-control" required id="id_password">
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" name="remember" class="form-check-input" id="id_remember">
+                        <label class="form-check-label" for="id_remember">{% trans "Remember Me" %}</label>
+                    </div>
+                    
+                    {% if redirect_field_value %}
+                    <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
+                    {% endif %}
+                    
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-primary" type="submit">{% trans "Sign In" %}</button>
+                        <a class="btn btn-outline-secondary" href="{% url 'account_reset_password' %}">
+                            {% trans "Forgot Password?" %}
+                        </a>
+                    </div>
+                </form>
+                
+                <hr class="my-4">
+                
+                <p class="text-center mb-0">
+                    {% trans "У вас нет аккаунта?" %} 
+                    <a href="{% url 'account_signup' %}">{% trans "Sign Up" %}</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
